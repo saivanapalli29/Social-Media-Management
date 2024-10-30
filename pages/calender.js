@@ -1,85 +1,93 @@
-import React, { useState } from 'react';
-import axios from 'axios'; // Import axios for API calls
-import { account } from './appwrite';
-
-
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 
 const Calendar = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [events, setEvents] = useState([]); // State to store events
-  const [eventTitle, setEventTitle] = useState(''); // State to store new event title
-  const [eventDate, setEventDate] = useState(''); // State to store event date
-  const [eventTime, setEventTime] = useState(''); // State to store event time
-  const [reminderTime, setReminderTime] = useState(''); // State to store reminder time
-  const [userEmail, setUserEmail] = useState(''); // State to store user's email
+  const [events, setEvents] = useState([]);
+  const [eventTitle, setEventTitle] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [eventTime, setEventTime] = useState('');
+  const [user, setUser] = useState(null);
+  
+  // Google OAuth configuration
+  const CLIENT_ID = '1026177937499-7fusihpvfl0vs8m3qurh9arbmmlb0ed7.apps.googleusercontent.com'; // Replace with your Google Client ID
+  const REDIRECT_URI = 'http://localhost:3000/calender'; // Ensure this matches your redirect URL
+  const SCOPE = 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 
-  // Get the month and year for the currentDate
-  const month = currentDate.getMonth();
-  const year = currentDate.getFullYear();
-
-  // Get the first day of the month
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-
-  // Get the days of the week
-  const daysInMonth = lastDay.getDate();
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-
-  // Get the day of the week of the first day of the month
-  const startDay = firstDay.getDay(); // 0 (Sunday) to 6 (Saturday)
-
-  // Create an array to fill in the blanks before the first day of the month
-  const blankDays = Array.from({ length: startDay }, (_, i) => '');
-
-  // Function to go to the previous month
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(year, month - 1, 1));
+  const loginWithGoogle = () => {
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}&response_type=token&scope=${SCOPE}`;
+    window.location.href = authUrl;
   };
 
-  // Function to go to the next month
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(year, month + 1, 1));
+  const logoutUser = () => {
+    setUser(null); // Clear the user state
+    localStorage.removeItem('user'); // Clear user from local storage
+    window.location.href = '/calender'; // Redirect to the calendar page (or wherever you want)
   };
 
-  // Function to add an event
+  const handleLoginResponse = (hash) => {
+    const params = new URLSearchParams(hash.replace('#', '?'));
+    const accessToken = params.get('access_token');
+
+    if (accessToken) {
+      // Fetch user information using the access token
+      axios.get('https://www.googleapis.com/oauth2/v1/userinfo?access_token=' + accessToken)
+        .then(response => {
+          setUser(response.data);
+          localStorage.setItem('user', JSON.stringify(response.data)); // Store user data
+        })
+        .catch(err => console.error('Error fetching user info:', err));
+    }
+  };
+
+  useEffect(() => {
+    // Check if user is logged in on component mount
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+
+    // Handle the redirect response from Google
+    if (window.location.hash) {
+      handleLoginResponse(window.location.hash);
+    }
+  }, []);
+
   const handleAddEvent = () => {
     const eventDateTime = new Date(eventDate);
-
-    // Add time to the event date if time is provided
     if (eventTime) {
       const [hours, minutes] = eventTime.split(':');
       eventDateTime.setHours(hours);
       eventDateTime.setMinutes(minutes);
     }
-
     setEvents((prevEvents) => [
       ...prevEvents,
-      { title: eventTitle, date: eventDateTime, reminder: reminderTime },
+      { title: eventTitle, date: eventDateTime }
     ]);
-    // Clear fields after adding event
     setEventTitle('');
     setEventDate('');
     setEventTime('');
-    setReminderTime('');
   };
 
-  // Function to delete an event
   const handleDeleteEvent = (index) => {
     setEvents((prevEvents) => prevEvents.filter((_, i) => i !== index));
   };
 
-  // Function to handle reminder
   const handleSetReminder = async (event) => {
+    if (!user) {
+      alert('Please log in to set a reminder');
+      return;
+    }
+
     const eventDetails = {
       title: event.title,
-      date: event.date.toISOString(), // Send the date as a string
-      reminder: event.reminder,
-      email: userEmail, // Include the user's email
+      date: event.date.toISOString(),
+      email: user.email,
     };
 
     try {
-      const response = await axios.post('YOUR_BACKEND_API/send-reminder', eventDetails);
-      alert(`Reminder set for "${event.title}" on ${event.date.toLocaleString()}.`);
+      const response = await axios.post('http://localhost:8000/send-reminder/', eventDetails);
+      alert(response.data.message);
     } catch (error) {
       console.error('Error sending reminder:', error);
       alert('Failed to set reminder. Please try again.');
@@ -87,122 +95,88 @@ const Calendar = () => {
   };
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f9f9f9' }}>
-      <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '20px', textAlign: 'center' }}>
-        {currentDate.toLocaleString('default', { month: 'long' })} {year}
-      </h1>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '20px' }}>
-        <button onClick={handlePrevMonth} style={{ margin: '0 10px', padding: '10px 15px', backgroundColor: '#007BFF', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-          Previous
-        </button>
-        <button onClick={handleNextMonth} style={{ margin: '0 10px', padding: '10px 15px', backgroundColor: '#007BFF', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-          Next
-        </button>
+    <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f9f9f9', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)', maxWidth: '600px', margin: 'auto' }}>
+      <h1 style={{ textAlign: 'center', color: '#333' }}>{currentDate.toLocaleString('default', { month: 'long' })} {currentDate.getFullYear()}</h1>
+      
+      <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+        {user ? (
+          <>
+            <p style={{ color: '#555', margin: '5px 0' }}>Welcome, {user.name}!</p>
+            <button onClick={logoutUser} style={buttonStyle}>Logout</button>
+          </>
+        ) : (
+          <button onClick={loginWithGoogle} style={buttonStyle}>Login with Google</button>
+        )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', marginTop: '20px' }}>
-        {/* Render day names */}
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) => (
-          <div key={index} style={{ textAlign: 'center', fontWeight: 'bold' }}>
-            {day}
-          </div>
-        ))}
-
-        {/* Render blank days */}
-        {blankDays.map((_, index) => (
-          <div key={index} style={{ textAlign: 'center' }}></div>
-        ))}
-
-        {/* Render days of the month */}
-        {days.map((day, index) => {
-          const eventOnDay = events.filter((event) =>
-            event.date.toDateString() === new Date(year, month, day).toDateString()
-          );
-
-          return (
-            <div
-              key={index}
-              style={{
-                textAlign: 'center',
-                padding: '10px',
-                border: '1px solid #ddd',
-                position: 'relative',
-                cursor: 'pointer',
-              }}
-            >
-              <div>{day}</div>
-              {eventOnDay.length > 0 && (
-                <div style={{ color: 'green', fontSize: '12px', marginTop: '5px' }}>
-                  {eventOnDay.length} Event(s)
-                </div>
-              )}
-            </div>
-          );
-        })}
+      {/* Calendar navigation */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+        <button onClick={() => setCurrentDate(new Date(currentDate.setMonth(currentDate.getMonth() - 1)))} style={navButtonStyle}>Previous</button>
+        <button onClick={() => setCurrentDate(new Date(currentDate.setMonth(currentDate.getMonth() + 1)))} style={navButtonStyle}>Next</button>
       </div>
 
       {/* Event creation form */}
-      <div style={{ marginTop: '20px', border: '1px solid #ddd', padding: '20px', backgroundColor: '#fff' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 'bold' }}>Add Event:</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
-          <input
-            type="text"
-            value={eventTitle}
-            onChange={(e) => setEventTitle(e.target.value)}
-            placeholder="Event Title"
-            style={{ border: '1px solid #ccc', borderRadius: '4px', padding: '10px', width: '100%', fontSize: '16px' }}
-            required
-          />
-          <input
-            type="date"
-            value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
-            style={{ border: '1px solid #ccc', borderRadius: '4px', padding: '10px', width: '100%', fontSize: '16px' }}
-            required
-          />
-          <input
-            type="time"
-            value={eventTime}
-            onChange={(e) => setEventTime(e.target.value)}
-            style={{ border: '1px solid #ccc', borderRadius: '4px', padding: '10px', width: '100%', fontSize: '16px' }}
-          />
-          <input
-            type="time"
-            value={reminderTime}
-            onChange={(e) => setReminderTime(e.target.value)}
-            placeholder="Reminder Time (optional)"
-            style={{ border: '1px solid #ccc', borderRadius: '4px', padding: '10px', width: '100%', fontSize: '16px' }}
-          />
-         
-          <button onClick={handleAddEvent} style={{ backgroundColor: '#28a745', color: 'white', padding: '10px 15px', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-            Add Event
-          </button>
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <input type="text" value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="Event Title" style={inputStyle} />
+        <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} style={inputStyle} />
+        <input type="time" value={eventTime} onChange={(e) => setEventTime(e.target.value)} style={inputStyle} />
+        <button onClick={handleAddEvent} style={buttonStyle}>Add Event</button>
       </div>
 
-      {/* Display events */}
-      <div style={{ marginTop: '20px' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 'bold' }}>Events:</h2>
-        {events.length > 0 ? (
+      {/* List of Events */}
+      <div style={{ marginTop: '20px', maxHeight: '300px', overflowY: 'auto' }}>
+        {events.length === 0 ? (
+          <p style={{ textAlign: 'center', color: '#888' }}>No events added yet.</p>
+        ) : (
           events.map((event, index) => (
-            <div key={index} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', border: '1px solid #ddd', marginBottom: '10px' }}>
-              <div>
-                <strong>{event.title}</strong> - {event.date.toLocaleString()}
-                <button onClick={() => handleSetReminder(event)} style={{ marginLeft: '10px', backgroundColor: '#007BFF', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                  Login to Set Reminder
-                </button>
+            <div key={index} style={eventStyle}>
+              <p style={{ margin: '5px 0', color: '#333' }}>{event.title} - {event.date.toLocaleString()}</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <button onClick={() => handleSetReminder(event)} style={buttonStyle}>Set Reminder</button>
+                <button onClick={() => handleDeleteEvent(index)} style={{ ...buttonStyle, backgroundColor: '#f44336' }}>Delete</button>
               </div>
-              <button onClick={() => handleDeleteEvent(index)} style={{ backgroundColor: 'red', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                Delete
-              </button>
             </div>
           ))
-        ) : (
-          <p>No events scheduled.</p>
         )}
       </div>
     </div>
   );
+};
+
+const buttonStyle = {
+  backgroundColor: '#4CAF50', // Green
+  color: 'white',
+  padding: '10px 15px',
+  margin: '5px',
+  border: 'none',
+  borderRadius: '5px',
+  cursor: 'pointer',
+  fontSize: '16px',
+  transition: 'background-color 0.3s',
+};
+
+const navButtonStyle = {
+  ...buttonStyle,
+  flex: 1,
+  margin: '0 10px',
+};
+
+const inputStyle = {
+  padding: '10px',
+  margin: '10px 0',
+  border: '1px solid #ccc',
+  borderRadius: '5px',
+  width: '100%',
+  maxWidth: '300px',
+};
+
+const eventStyle = {
+  padding: '10px',
+  margin: '10px 0',
+  border: '1px solid #eee',
+  borderRadius: '5px',
+  backgroundColor: '#fff',
+  boxShadow: '0 1px 5px rgba(0, 0, 0, 0.1)',
 };
 
 export default Calendar;
