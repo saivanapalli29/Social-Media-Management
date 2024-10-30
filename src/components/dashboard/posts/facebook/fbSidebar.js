@@ -1,4 +1,5 @@
 "use client";
+import { signIn } from "next-auth/react";
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -44,9 +45,10 @@ const FbSidebar = () => {
 
   useEffect(() => {
     if (session) {
+      const platform = session.platform;
       setSocialAccounts((prev) =>
         prev.map((account) =>
-          account.name === "Facebook"
+          account.name === platform
             ? { ...account, connected: true }
             : account
         )
@@ -54,27 +56,28 @@ const FbSidebar = () => {
     }
   }, [session]);
 
-  // Toggle the connection status of an account
-  const toggleConnection = (index) => {
-    setSocialAccounts((prev) =>
-      prev.map((account, i) =>
-        i === index ? { ...account, connected: !account.connected } : account
-      )
-    );
+  // Initiate OAuth sign-in process for selected account
+  const initiateSignIn = async (index) => {
+    const account = socialAccounts[index];
+    await signIn(account.name.toLowerCase())
+      .then(() => {
+        setSocialAccounts((prev) =>
+          prev.map((acc, i) =>
+            i === index ? { ...acc, connected: true } : acc
+          )
+        );
+      })
+      .catch((error) => console.error("Error connecting account:", error));
   };
 
-  // Handle dropdown toggle for adding new accounts
+  // Toggle dropdown for adding new accounts
   const handleDropdownToggle = () => {
     setShowDropdown((prev) => !prev);
   };
 
   // Handle connecting new accounts from dropdown
   const handleConnectAccount = (index) => {
-    setSocialAccounts((prev) =>
-      prev.map((account, i) =>
-        i === index ? { ...account, connected: true } : account
-      )
-    );
+    initiateSignIn(index);
   };
 
   const connectedAccounts = socialAccounts.filter((account) => account.connected);
@@ -94,7 +97,7 @@ const FbSidebar = () => {
               <li
                 className="flex space-x-4 cursor-pointer"
                 key={index}
-                onClick={() => toggleConnection(index)}
+                onClick={() => handleConnectAccount(index)}
               >
                 <img
                   src={account.icon}
@@ -103,7 +106,7 @@ const FbSidebar = () => {
                 />
                 <div className="flex-1 pl-3">
                   <h4 className="font-semibold">{account.name}</h4>
-                  <p className="text-gray-500 text-sm">2 hours ago</p>
+                  <p className="text-gray-500 text-sm">Connected</p>
                 </div>
                 <input
                   type="checkbox"

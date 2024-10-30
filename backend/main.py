@@ -38,7 +38,7 @@ async def generate_roadmap(prompt: PromptRequest):
     try:
         # Generating a roadmap based on provided business data
         business_data = prompt.text
-        detailed_prompt = f"Based on the following business details, generate a monthly planning roadmap:\n{business_data}"
+        detailed_prompt = f"Based on the following business details, generate a phase wise planning roadmap:\n{business_data}"
         
         roadmap_content = ""
         for chunk in llm.stream(detailed_prompt):

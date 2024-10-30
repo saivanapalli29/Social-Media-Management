@@ -57,44 +57,41 @@ const Header = ({ toggleSidebar }) => {
                     </div>
                   </div>
                 </div>
-                <div className="py-1 px-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="flex-shrink-0">
-                      <img
-                        className="h-8 w-8 rounded-full"
-                        src="https://via.placeholder.com/50"
-                        alt="App icon"
-                        height={16}
-                        width={16}
-                      />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">
-                        Calendar
-                      </p>
-                      <p className="text-xs text-gray-500">Manage events</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="py-1 px-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="flex-shrink-0">
-                      <img
-                        className="h-8 w-8 rounded-full"
-                        src="https://via.placeholder.com/50"
-                        alt="App icon"
-                        height={16}
-                        width={16}
-                      />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Email</p>
-                      <p className="text-xs text-gray-500">
-                        Send and receive emails
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <div className="py-1 px-2" onClick={() => router.push('/calender')} role="button" tabIndex={0} onKeyPress={(e) => e.key === 'Enter' && router.push('/email')}>
+  <div className="flex items-center space-x-2 cursor-pointer">
+    <div className="flex-shrink-0">
+      <img
+        className="h-8 w-8 rounded-full"
+        src="https://via.placeholder.com/50"
+        alt="App icon"
+        height={16}
+        width={16}
+      />
+    </div>
+    <div>
+      <p className="text-sm font-medium text-gray-900">Calender</p>
+      <p className="text-xs text-gray-500">Manage Events</p>
+    </div>
+  </div>
+</div>
+                <div className="py-1 px-2" onClick={() => router.push('/email')} role="button" tabIndex={0} onKeyPress={(e) => e.key === 'Enter' && router.push('/email')}>
+  <div className="flex items-center space-x-2 cursor-pointer">
+    <div className="flex-shrink-0">
+      <img
+        className="h-8 w-8 rounded-full"
+        src="https://via.placeholder.com/50"
+        alt="App icon"
+        height={16}
+        width={16}
+      />
+    </div>
+    <div>
+      <p className="text-sm font-medium text-gray-900">Email</p>
+      <p className="text-xs text-gray-500">Send and receive emails</p>
+    </div>
+  </div>
+</div>
+
                 <div className="py-1 px-2">
                   <div className="flex items-center space-x-2">
                     <div className="flex-shrink-0">
