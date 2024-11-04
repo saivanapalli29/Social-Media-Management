@@ -78,22 +78,29 @@ const Calendar = () => {
       alert('Please log in to set a reminder');
       return;
     }
-
+  
+    // Calculate reminder time (30 minutes before the event)
+    const reminderTime = new Date(event.date);
+    reminderTime.setMinutes(reminderTime.getMinutes() - 30);
+  
     const eventDetails = {
-      title: event.title,
-      date: event.date.toISOString(),
-      email: user.email,
+      user_email: user.email,   // User's email
+      user_name: user.name,      // User's name
+      event_title: event.title,   // Event title
+      event_date: event.date.toISOString(), // Event date in ISO format
+      reminder_time: reminderTime.toISOString(), // Reminder time in ISO format
+      reminder_sent: false       // Initial state for reminder sent
     };
-
+  
     try {
-      const response = await axios.post('http://localhost:8000/send-reminder/', eventDetails);
-      alert(response.data.message);
+      const response = await axios.post('http://localhost:8000/user_events/', eventDetails);
+      alert(response.data.message); // Notify success
     } catch (error) {
       console.error('Error sending reminder:', error);
-      alert('Failed to set reminder. Please try again.');
+      alert('Failed to set reminder. Please try again.'); // Notify failure
     }
   };
-
+  
   return (
     <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', backgroundColor: '#f9f9f9', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)', maxWidth: '600px', margin: 'auto' }}>
       <h1 style={{ textAlign: 'center', color: '#333' }}>{currentDate.toLocaleString('default', { month: 'long' })} {currentDate.getFullYear()}</h1>

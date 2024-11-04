@@ -1,36 +1,20 @@
-from sqlalchemy import Integer, String, DateTime, ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Column, Integer, String, DateTime, Boolean
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
 
-class User(Base):
-    __tablename__ = 'users'
-    
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    google_id: Mapped[str] = mapped_column(String, unique=True, nullable=False)
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    email: Mapped[str] = mapped_column(String, unique=True, nullable=False)
-    profile_pic: Mapped[str] = mapped_column(String, nullable=True)  # Specify nullable=True for optional fields
-    events: Mapped[list["Event"]] = relationship('Event', back_populates='user', cascade="all, delete-orphan") #one to many relationship
+class UserEvent(Base):
+    __tablename__ = 'user_events'
 
-class Event(Base):
-    __tablename__ = 'events'
-    
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    title: Mapped[str] = mapped_column(String, nullable=False)
-    date: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
-    time: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=False)
-    user: Mapped["User"] = relationship('User', back_populates='events')
-    
-    # Ensure a one-to-one relationship with Reminder
-    reminder: Mapped["Reminder"] = relationship('Reminder', back_populates='event', uselist=False, cascade="all, delete-orphan")
-class Reminder(Base):
-    __tablename__ = 'reminders'
-    
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    event_id: Mapped[int] = mapped_column(Integer, ForeignKey('events.id'), nullable=False)
-    reminder_time: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
-    email: Mapped[str] = mapped_column(String, nullable=False)
-    event: Mapped["Event"] = relationship('Event', back_populates='reminders') 
+    id = Column(Integer, primary_key=True, index=True)  # Unique identifier for the event
+    user_email = Column(String, nullable=False, index=True)  # User's email (used for identification)
+    user_name = Column(String, nullable=False)  # User's name (optional)
+    event_title = Column(String, nullable=False)  # Title of the event
+    event_date = Column(DateTime, nullable=False, index=True)  # Date and time of the event
+    reminder_time = Column(DateTime, nullable=True)  # Date and time for reminder (30 minutes before the event)
+    reminder_sent = Column(Boolean, default=False)  # Flag indicating whether the reminder has been sent
+
+    def __repr__(self):
+        return (f"<UserEvent(id={self.id}, user_email='{self.user_email}', "
+                f"user_name='{self.user_name}', event_title='{self.event_title}', "
+                f"event_date='{self.event_date}', reminder_sent={self.reminder_sent})>")

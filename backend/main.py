@@ -13,7 +13,7 @@ import uuid
 import os
 import re
 from datetime import datetime
-from database import SessionLocal, engine, Base
+from database import SessionLocal, engine, Base, get_db
 import models  # Ensure this line is present to register your models
 from sqlalchemy import inspect
 app = FastAPI()
@@ -31,11 +31,28 @@ app.add_middleware(
 class PromptRequest(BaseModel):
     text: str
 
-class ReminderRequest(BaseModel):
-    title: str
-    description: str
-    date: str  # e.g., "YYYY-MM-DD"
-    time: str  # e.g., "HH:MM:SS"
+class UserEventCreate(BaseModel):
+    user_email: str
+    user_name: str
+    event_title: str
+    event_date: datetime
+    reminder_time: datetime
+    reminder_sent: bool = False
+
+@app.post("/user_events/")
+async def create_user_event(event:UserEventCreate, db: Session = Depends(get_db)):
+    db_event = models.UserEvent(
+        user_email=event.user_email,
+        user_name=event.user_name,
+        event_title=event.event_title,
+        event_date=event.event_date,
+        reminder_time=event.reminder_time,
+        reminder_sent=event.reminder_sent
+    )
+    db.add(db_event)
+    db.commit()
+    db.refresh(db_event)
+    return {"message": "Reminder set successfully!", "event_id": db_event.id}
 
 # Logging configuration
 logging.basicConfig(level=logging.INFO)
@@ -66,19 +83,6 @@ async def download_pdf(pdf_filename: str):
         return FileResponse(pdf_path, media_type="application/pdf", filename="roadmap.pdf")
     raise HTTPException(status_code=404, detail="PDF file not found")
 
-# Endpoint for setting a reminder
-@app.post("/send-reminder/")
-async def send_reminder(reminder: ReminderRequest):
-    logging.info(f"Setting reminder for {reminder.title}")
-    try:
-        reminder_datetime = f"{reminder.date} {reminder.time}"
-        logging.info(f"Reminder set for: {reminder_datetime}")
-        
-        # Logic to send a notification can be added here (email, SMS, etc.)
-        return {"message": "Reminder set successfully", "reminder": reminder}
-    except Exception as e:
-        logging.error(f"Error setting reminder: {e}")
-        raise HTTPException(status_code=500, detail="Failed to set reminder")
 
 def generate_pdf(content: str, file_path: str):
     doc = SimpleDocTemplate(file_path, pagesize=letter, rightMargin=50, leftMargin=50, topMargin=50, bottomMargin=50)
