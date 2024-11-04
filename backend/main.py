@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -6,14 +6,16 @@ from langchain_ollama import OllamaLLM
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, ListFlowable
-from reportlab.lib.units import inch
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from sqlalchemy.orm import Session
 import logging
 import uuid
 import os
 import re
 from datetime import datetime
-
+from database import SessionLocal, engine, Base
+import models  # Ensure this line is present to register your models
+from sqlalchemy import inspect
 app = FastAPI()
 
 # CORS settings
@@ -35,7 +37,6 @@ class ReminderRequest(BaseModel):
     date: str  # e.g., "YYYY-MM-DD"
     time: str  # e.g., "HH:MM:SS"
 
-
 # Logging configuration
 logging.basicConfig(level=logging.INFO)
 llm = OllamaLLM(model="llama3.2")
@@ -45,7 +46,7 @@ llm = OllamaLLM(model="llama3.2")
 async def generate_roadmap(prompt: PromptRequest):
     logging.info(f"Received prompt: {prompt.text}")
     try:
-        detailed_prompt = f"Based on the following business details, generate a phase wise planning roadmap:\n{prompt.text}"
+        detailed_prompt = f"Based on the following business details, generate a phase-wise planning roadmap:\n{prompt.text}"
         roadmap_content = ""
         for chunk in llm.stream(detailed_prompt):
             roadmap_content += chunk
@@ -56,14 +57,14 @@ async def generate_roadmap(prompt: PromptRequest):
         return {"pdf_url": f"http://localhost:8000/download-pdf/{os.path.basename(pdf_path)}"}
     except Exception as e:
         logging.error(f"Error generating roadmap: {e}")
-        return {"message": f"Error generating roadmap: {str(e)}"}
+        raise HTTPException(status_code=500, detail="Error generating roadmap")
 
 @app.get("/download-pdf/{pdf_filename}")
 async def download_pdf(pdf_filename: str):
     pdf_path = f"/tmp/{pdf_filename}"
     if os.path.exists(pdf_path):
         return FileResponse(pdf_path, media_type="application/pdf", filename="roadmap.pdf")
-    return {"message": "PDF file not found"}
+    raise HTTPException(status_code=404, detail="PDF file not found")
 
 # Endpoint for setting a reminder
 @app.post("/send-reminder/")
@@ -78,7 +79,6 @@ async def send_reminder(reminder: ReminderRequest):
     except Exception as e:
         logging.error(f"Error setting reminder: {e}")
         raise HTTPException(status_code=500, detail="Failed to set reminder")
-
 
 def generate_pdf(content: str, file_path: str):
     doc = SimpleDocTemplate(file_path, pagesize=letter, rightMargin=50, leftMargin=50, topMargin=50, bottomMargin=50)
@@ -143,6 +143,23 @@ def generate_pdf(content: str, file_path: str):
 
     doc.build(elements)
 
+# Example endpoint
+@app.get("/")
+async def root():
+    return {"message": "Hello, World!"}
+
+@app.on_event("startup")
+async def startup():
+    # Create the database tables if they don't exist
+    logging.info("Creating databases...")
+    Base.metadata.create_all(bind=engine)
+@app.get("/check-tables/")
+async def check_tables():
+    inspector = inspect(engine)
+    tables = inspector.get_table_names()
+    return {"tables": tables}
+
+
 if __name__ == '__main__':
-     import uvicorn
-     uvicorn.run(app, host="localhost", port=8000)
+    import uvicorn
+    uvicorn.run(app, host="localhost", port=8000)
