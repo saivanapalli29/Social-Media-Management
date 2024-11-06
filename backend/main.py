@@ -16,6 +16,11 @@ from datetime import datetime
 from database import SessionLocal, engine, Base, get_db
 import models  # Ensure this line is present to register your models
 from sqlalchemy import inspect
+from celery import Celery  # Assuming your celery instance is in celery.py
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+
 app = FastAPI()
 
 # CORS settings
@@ -38,7 +43,9 @@ class UserEventCreate(BaseModel):
     event_date: datetime
     reminder_time: datetime
     reminder_sent: bool = False
-
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 @app.post("/user_events/")
 async def create_user_event(event:UserEventCreate, db: Session = Depends(get_db)):
     db_event = models.UserEvent(
@@ -54,6 +61,29 @@ async def create_user_event(event:UserEventCreate, db: Session = Depends(get_db)
     db.refresh(db_event)
     return {"message": "Reminder set successfully!", "event_id": db_event.id}
 
+def send_email(to_email, event_title, event_date):
+    try:
+        sender_email = "insightspro9@gmail.com"
+        sender_password = "ylsg qxyx gvqo olko"
+        smtp_server = "smtp.gmail.com"
+        smtp_port = 587
+
+        msg = MIMEMultipart()
+        msg['From'] = sender_email
+        msg['To'] = to_email
+        msg['Subject'] = f"Reminder for {event_title}"
+
+        body = f"Hi, this is a reminder for your event '{event_title}' scheduled on {event_date}."
+        msg.attach(MIMEText(body, 'plain'))
+
+        with smtplib.SMTP(smtp_server, smtp_port) as server:
+            server.starttls()
+            server.login(sender_email, sender_password)
+            server.send_message(msg)
+        print("Email sent successfully")
+    except Exception as e:
+        logger.error(f"Error sending email: {e}")  # Use logger to log the error
+
 # Logging configuration
 logging.basicConfig(level=logging.INFO)
 llm = OllamaLLM(model="llama3.2")
@@ -63,7 +93,7 @@ llm = OllamaLLM(model="llama3.2")
 async def generate_roadmap(prompt: PromptRequest):
     logging.info(f"Received prompt: {prompt.text}")
     try:
-        detailed_prompt = f"Based on the following business details, generate a phase-wise planning roadmap:\n{prompt.text}"
+        detailed_prompt = f"Based on the following business details, generate a phase-wise planning roadmap :\n{prompt.text}"
         roadmap_content = ""
         for chunk in llm.stream(detailed_prompt):
             roadmap_content += chunk
