@@ -18,14 +18,13 @@ import 'react-toastify/dist/ReactToastify.css';
 
 const FbPostEditor = () => {
   const [userProfile, setUserProfile] = useState({ linkedInId: '' });
-
   const [postContent, setPostContent] = useState('');
   const [hashTag, setHashTag] = useState('');
   const [loading, setLoading] = useState(false);
   const { data: session } = useSession();
   const [accessToken, setAccessToken] = useState('');
   const [isClient, setIsClient] = useState(false);
-
+  const [mediaFile, setMediaFile] = useState(null); // State to store the media file
 
   // Handle post content change
   const handlePostChange = (e) => {
@@ -37,13 +36,20 @@ const FbPostEditor = () => {
     setHashTag(e.target.value);
   };
 
+  // Handle media file change (triggered when a file is selected)
+  const handleMediaChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setMediaFile(file); // Store the selected file
+      console.log('Selected media file:', file);
+    }
+  };
+
   useEffect(() => {
     setIsClient(true);
     const params = new URLSearchParams(window.location.search);
     const token = params.get("accessToken");
     const linkedInId = params.get("linkedInId");
-
-    console.log("Token",token,linkedInId);
 
     if (token) {
       setAccessToken(token);
@@ -55,7 +61,7 @@ const FbPostEditor = () => {
     if (session) {
       console.log("Session data:", session);
     }
-  }, [session?.accessToken, session?.userId]); 
+  }, [session?.accessToken, session?.userId]);
 
   // Handle post to Facebook
   const handlePostToFacebook = async () => {
@@ -70,8 +76,6 @@ const FbPostEditor = () => {
 
     try {
       const pagesData = await getPages(session.userId, session.accessToken);
-      console.log(pagesData);
-
       const page = pagesData.data[0];
       if (!page) {
         console.error('No pages found');
@@ -79,10 +83,7 @@ const FbPostEditor = () => {
       }
 
       const postResponse = await postToPage(page.id, page.access_token, fullPostContent);
-      console.log('Post successful:', postResponse);
-
       const verifyResponse = await verifyPost(page.id, page.access_token);
-      console.log('Verification response:', verifyResponse);
 
       toast.success('Post successfully published!', {
         onClose: () => {
@@ -99,7 +100,7 @@ const FbPostEditor = () => {
     }
   };
 
-    // Handle post to LinkedIn
+  // Handle post to LinkedIn
   const handlePostToLinkedIn = async () => {
     if (!accessToken) {
       toast.error('No account is Linked');
@@ -116,10 +117,9 @@ const FbPostEditor = () => {
         body: JSON.stringify({
           accessToken,
           fullPostContent,
-          linkedInId: userProfile.linkedInId
+          linkedInId: userProfile.linkedInId,
         }),
       });
-      console.log('Post response:', response);
       alert('Post was successful!');
     } catch (error) {
       console.error('Error posting to LinkedIn:', error);
@@ -127,8 +127,12 @@ const FbPostEditor = () => {
     }
   };
 
+  const handleGeneratePost = () => {
+    // Logic to generate post content (e.g., preview or formatting)
+    alert('Post generated: ' + postContent + ' ' + hashTag);
+  };
+
   if (!isClient) {
-    // Render nothing on the server to avoid mismatched HTML
     return null;
   }
 
@@ -175,9 +179,19 @@ const FbPostEditor = () => {
       </div>
       <div className="flex items-center justify-between mb-4">
         <div>
-          <IconButton color="primary" aria-label="add photo">
-            <PhotoCameraIcon />
-          </IconButton>
+          {/* Trigger file input on click */}
+          <input
+            type="file"
+            accept="image/*,video/*"
+            onChange={handleMediaChange}
+            style={{ display: 'none' }}
+            id="media-upload"
+          />
+          <label htmlFor="media-upload">
+            <IconButton color="primary" component="span" aria-label="add photo">
+              <PhotoCameraIcon />
+            </IconButton>
+          </label>
           <IconButton color="primary" aria-label="add video">
             <VideoLibraryIcon />
           </IconButton>
@@ -194,7 +208,13 @@ const FbPostEditor = () => {
           <Button variant="outlined" className="mr-2">
             Bulk Upload
           </Button>
-         
+          <Button
+            variant="outlined"
+            className="mr-2"
+            onClick={handleGeneratePost}
+          >
+            Generate Post
+          </Button>
         </div>
         <div>
           <Button variant="contained" className="mr-2" color="inherit">

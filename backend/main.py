@@ -64,7 +64,7 @@ async def create_user_event(event:UserEventCreate, db: Session = Depends(get_db)
 def send_email(to_email, event_title, event_date):
     try:
         sender_email = "insightspro9@gmail.com"
-        sender_password = "ylsg qxyx gvqo olko"
+        sender_password = "tdbx yrjy vsck bqoi"
         smtp_server = "smtp.gmail.com"
         smtp_port = 587
 
@@ -93,7 +93,7 @@ llm = OllamaLLM(model="llama3.2")
 async def generate_roadmap(prompt: PromptRequest):
     logging.info(f"Received prompt: {prompt.text}")
     try:
-        detailed_prompt = f"Based on the following business details, generate a phase-wise planning roadmap :\n{prompt.text}"
+        detailed_prompt = f"Based on the following business details, generate a phase-wise planning roadmap :mpt.text"
         roadmap_content = ""
         for chunk in llm.stream(detailed_prompt):
             roadmap_content += chunk
