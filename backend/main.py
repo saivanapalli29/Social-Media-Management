@@ -228,16 +228,45 @@ async def check_tables():
 
 @app.post("/generate-post/")
 async def generate_post(request: PostRequest):
-    # Extract the data from the request
     post_content = request.post_content
     hashtags = request.hashtags
-    logging.info(post_content,hashtags)
-    # Here you can add your logic to process the post (e.g., generating, saving to DB, etc.)
-    print(f"Received Post Content: {post_content}")
-    print(f"Received Hashtags: {hashtags}")
+    logging.info(f"Received post content: {post_content}")
+    logging.info(f"Received hashtags: {hashtags}")
+
+    try:
+        # Construct prompt for Ollama to generate a blog post with hashtag suggestions
+        detailed_prompt = (
+            f"Write a short and efficient blog post based on the content:\n'{post_content}'\n"
+            f"Also suggest relevant hashtags based on the content."
+        )
+
+        # Generate content using Ollama LLM
+        blog_content = ""
+        for chunk in llm.stream(detailed_prompt):
+            blog_content += chunk
+
+        if not blog_content.strip():
+            raise HTTPException(status_code=500, detail="Failed to generate content")
+
+        # Extract hashtags from the generated content (if any)
+        hashtags_suggestions = re.findall(r"#\w+", blog_content)
+
+        # Logging the generated content and hashtags in the terminal
+        logging.info(f"Generated blog content: {blog_content.strip()}")
+        logging.info(f"Suggested hashtags: {hashtags_suggestions if hashtags_suggestions else 'No hashtags found'}")
+
+        # Response to the frontend
+        return {
+            "message": "Post generated successfully",
+            "generated_content": blog_content.strip(),
+            "hashtags": hashtags_suggestions if hashtags_suggestions else []
+        }
+    except Exception as e:
+        logging.error(f"Error generating post: {e}")
+        raise HTTPException(status_code=500, detail="Error generating post")
+
+
     
-    # Return a response indicating the success or failure of the post generation
-    return {"message": "Post generated successfully", "post_content": post_content, "hashtags": hashtags}
 if __name__ == '__main__':
     import uvicorn
     uvicorn.run(app, host="localhost", port=8000)
