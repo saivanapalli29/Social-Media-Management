@@ -26,8 +26,8 @@ const FbPostEditor = () => {
   const [isClient, setIsClient] = useState(false);
   const [mediaFile, setMediaFile] = useState(null); // State to store the media file
 
-  // Handle post content change
-  const handlePostChange = (e) => {
+   // Handle post content change
+   const handlePostChange = (e) => {
     setPostContent(e.target.value);
   };
 
@@ -44,7 +44,7 @@ const FbPostEditor = () => {
       console.log('Selected media file:', file);
     }
   };
-
+  
   useEffect(() => {
     setIsClient(true);
     const params = new URLSearchParams(window.location.search);
@@ -127,15 +127,34 @@ const FbPostEditor = () => {
     }
   };
 
-  const handleGeneratePost = () => {
-    // Logic to generate post content (e.g., preview or formatting)
-    alert('Post generated: ' + postContent + ' ' + hashTag);
+  const handleGeneratePost = async () => {
+    const fullPostContent = `${postContent}\n\n${hashTag}`;
+    
+    try {
+      const response = await fetch('http://localhost:8000/generate-post/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          post_content: postContent,
+          hashtags: hashTag,
+        }),
+      });
+  
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Post generated:', data);
+        toast.success('Post generated successfully!');
+      } else {
+        toast.error('Failed to generate post.');
+      }
+    } catch (error) {
+      console.error('Error generating post:', error);
+      toast.error('Error generating post.');
+    }
   };
-
-  if (!isClient) {
-    return null;
-  }
-
+  
   return (
     <div className="flex flex-col bg-white p-6 shadow-md rounded-lg mr-4">
       <ToastContainer />

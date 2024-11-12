@@ -43,6 +43,11 @@ class UserEventCreate(BaseModel):
     event_date: datetime
     reminder_time: datetime
     reminder_sent: bool = False
+
+class PostRequest(BaseModel):
+    post_content: str
+    hashtags: str
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -93,7 +98,35 @@ llm = OllamaLLM(model="llama3.2")
 async def generate_roadmap(prompt: PromptRequest):
     logging.info(f"Received prompt: {prompt.text}")
     try:
-        detailed_prompt = f"Based on the following business details, generate a phase-wise planning roadmap :mpt.text"
+        # Constructing a prompt for generating the roadmap
+        detailed_prompt = f"Based on the following business details, generate a weekly planning organized roadmap: {prompt.text}"
+        
+        # Using the LLM to generate content
+        roadmap_content = ""
+        for chunk in llm.stream(detailed_prompt):
+            roadmap_content += chunk
+        
+        # Log the generated content for debugging
+        logging.info(f"Generated roadmap content: {roadmap_content}")
+        
+        # Validate if the content is generated
+        if not roadmap_content.strip():
+            raise HTTPException(status_code=500, detail="Failed to generate content from the prompt")
+        
+        # Generate the PDF
+        pdf_path = f"/tmp/{uuid.uuid4()}.pdf"
+        generate_pdf(roadmap_content, pdf_path)
+        
+        # Return the URL for the generated PDF
+        return {"pdf_url": f"http://localhost:8000/download-pdf/{os.path.basename(pdf_path)}"}
+    
+    except Exception as e:
+        logging.error(f"Error generating roadmap: {e}")
+        raise HTTPException(status_code=500, detail="Error generating roadmap")
+
+    logging.info(f"Received prompt: {prompt.text}")
+    try:
+        detailed_prompt = f"Based on the following business details, generate a weekly planning organized roadmap :prompt.text"
         roadmap_content = ""
         for chunk in llm.stream(detailed_prompt):
             roadmap_content += chunk
@@ -193,7 +226,18 @@ async def check_tables():
     tables = inspector.get_table_names()
     return {"tables": tables}
 
-
+@app.post("/generate-post/")
+async def generate_post(request: PostRequest):
+    # Extract the data from the request
+    post_content = request.post_content
+    hashtags = request.hashtags
+    logging.info(post_content,hashtags)
+    # Here you can add your logic to process the post (e.g., generating, saving to DB, etc.)
+    print(f"Received Post Content: {post_content}")
+    print(f"Received Hashtags: {hashtags}")
+    
+    # Return a response indicating the success or failure of the post generation
+    return {"message": "Post generated successfully", "post_content": post_content, "hashtags": hashtags}
 if __name__ == '__main__':
     import uvicorn
     uvicorn.run(app, host="localhost", port=8000)

@@ -8,8 +8,10 @@ from datetime import datetime  # Import datetime
 import logging
 
 # Adjust the Redis URL to your custom port, e.g., 6380
-celery_app = Celery( broker='redis://localhost:6379/0', backend='redis://localhost:6379/0')
-
+celery_app = Celery(
+    broker='redis://localhost:6379/0', 
+    backend='redis://localhost:6379/0'
+)
 
 celery_app.conf.update(
     task_serializer="json",
@@ -18,6 +20,7 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
 )
+
 celery_app.conf.beat_schedule = {
     'check-for-upcoming-events-every-minute': { 
         'task': 'check_for_upcoming_events',
@@ -25,7 +28,6 @@ celery_app.conf.beat_schedule = {
     },
 }
 celery_app.autodiscover_tasks()
-
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -43,6 +45,7 @@ def check_for_upcoming_events():
             send_reminder_email.delay(event.id)
     finally:
         db.close()
+
 @celery_app.task
 def send_reminder_email(event_id):
     logger.info(f"send_reminder_email called with event_id: {event_id}")
@@ -50,13 +53,24 @@ def send_reminder_email(event_id):
     try:
         event = db.query(UserEvent).filter(UserEvent.id == event_id).first()
         if event:
+            # Send the reminder email
             send_email(event.user_email, event.event_title, event.event_date)
+
+            # Mark the reminder as sent
             event.reminder_sent = True
-            db.commit()  # Commit changes to the database
+
+            # Commit the changes to the database
+            db.commit()
+
+            # Delete the event record after sending the reminder
+            db.delete(event)
+            db.commit()  # Commit the deletion
+
+            logger.info(f"Reminder sent and event {event_id} deleted from the database.")
         else:
-            print(f"No event found for event_id: {event_id}")  # Optional logging
+            logger.warning(f"No event found for event_id: {event_id}")  # Optional logging
     except Exception as e:
         db.rollback()  # Rollback if there's any error
-        print(f"Error sending reminder email for event_id {event_id}: {e}")
+        logger.error(f"Error sending reminder email for event_id {event_id}: {e}")
     finally:
         db.close()
