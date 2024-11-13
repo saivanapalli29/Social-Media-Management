@@ -62,7 +62,7 @@ const Footer = () => {
               </li>
             </ul>
           </div>
-
+          {/* font awsesome icons */}
           <div className="w-full md:w-[15%] mb-8 md:mb-0 text-white" style={{fontSize:"14px"}}>
             <h5 className="font-bold text-lg mb-4">Follow Us</h5>
             <ul className="flex space-x-4">
