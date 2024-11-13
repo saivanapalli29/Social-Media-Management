@@ -1,0 +1,22 @@
+name: Deploy to EC2 🚀
+
+on:
+  push:
+    branches:
+      - "main"  # This triggers the workflow on push to the 'main' branch
+    paths:
+      - "backend/**"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout current branch
+      - name: Checkout current branch ✅
+        uses: actions/checkout@v3
+
+      # Step 2: Set up SSH key and whitelist EC2 IP address
+      - name: Set up SSH key and whitelist EC2 IP address 🐻‍❄️
+        run: |
+          mkdir -p ~/.ssh
