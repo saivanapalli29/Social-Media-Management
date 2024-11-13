@@ -18,7 +18,7 @@ RUN chmod +x /app/entrypoint.sh
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Expose the necessary port
-EXPOSE 8000
+EXPOSE 8000 6379
 
 # Command to run both Uvicorn and Celery
 ENTRYPOINT ["/app/entrypoint.sh"]
