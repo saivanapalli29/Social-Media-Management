@@ -1,5 +1,8 @@
 #!/bin/bash
 
+redis-server &
+
+
 # Start Celery beat in the background
 celery -A celery_app beat --loglevel=info &
 
