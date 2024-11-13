@@ -20,3 +20,35 @@ jobs:
       - name: Set up SSH key and whitelist EC2 IP address 🐻‍❄️
         run: |
           mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+
+      # Step 3: SSH into EC2 and create the target directory
+      - name: SSH into EC2 and create target directory 🚀
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }} "
+            mkdir -p /home/ubuntu/Social-Media-Management-Application
+          "
+
+      # Step 4: Copy files to remote server
+      - name: Copy files to remote server 🚙
+        run: |
+          scp -r * ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}:/home/ubuntu/Social-Media-Management-Application/
+
+      # Step 5: SSH into EC2 instance, pull latest code, and deploy Docker container
+      - name: SSH into EC2 and deploy Docker container 🚀
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }} "
+            cd /home/ubuntu/Social-Media-Management-Application
+            sudo git pull origin main
+            sudo docker build -t my-python-app -f Dockerfile .
+            sudo docker stop my-python-app || true
+            sudo docker rm my-python-app || true
+            sudo docker run -d --name my-python-app -p 8000:8000 my-python-app
+          "
+
+      # Step 6: Clean up SSH key
+      - name: Clean up SSH key 🚀
+        if: always()
+        run: rm -f ~/.ssh/id_rsa
