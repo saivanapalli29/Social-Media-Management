@@ -32,7 +32,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Data models
 class PromptRequest(BaseModel):
     text: str
 
