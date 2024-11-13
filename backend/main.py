@@ -31,7 +31,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+# pydantic models
 class PromptRequest(BaseModel):
     text: str
 
