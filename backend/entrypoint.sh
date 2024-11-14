@@ -1,6 +1,5 @@
 #!/bin/bash
 
-redis-server &
 
 
 # Start Celery beat in the background
