@@ -31,7 +31,3 @@ ENV PATH="/app/myenv/bin:$PATH"
 
 # Command to run the entrypoint script
 ENTRYPOINT ["/app/entrypoint.sh"]
-
-~
-~
-"Dockerfile" 34L, 790B
