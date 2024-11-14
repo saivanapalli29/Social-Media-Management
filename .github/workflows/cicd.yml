@@ -42,6 +42,10 @@ jobs:
           ssh -o StrictHostKeyChecking=no ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }} "
             cd /home/ubuntu/Social-Media-Management-Application
             sudo git pull origin main
+            # Start Redis container
+            sudo docker stop redis || true
+            sudo docker rm redis || true
+            sudo docker run -d --name redis -p 6379:6379 redis
             sudo docker build -t my-python-app -f Dockerfile .
             sudo docker stop my-python-app || true
             sudo docker rm my-python-app || true
