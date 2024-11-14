@@ -34,7 +34,7 @@ jobs:
       # Step 4: Copy files to remote server
       - name: Copy files to remote server 🚙
         run: |
-          scp -r . ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}:/home/ubuntu/Social-Media-Management-Application/
+          scp -r * ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}:/home/ubuntu/Social-Media-Management-Application/
 
       # Step 5: SSH into EC2 instance, pull latest code, and deploy Docker container
       - name: SSH into EC2 and deploy Docker container 🚀
