@@ -7,7 +7,7 @@ from models import UserEvent  # Import your UserEvent model
 from datetime import datetime  # Import datetime
 import logging
 
-# Adjust the Redis URL to your custom port, e.g., 6380
+# Adjust the Redis URL to your ,custom port, e.g., 6380
 celery_app = Celery(
     broker='redis://13.201.21.110:6379/0', 
     backend='redis://13.201.21.110:6379/0'
