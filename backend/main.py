@@ -251,7 +251,7 @@ async def generate_post(request: PostRequest):
         # Extract hashtags from the generated content (if any)
         hashtags_suggestions = re.findall(r"#\w+", blog_content)
 
-        # Logging the generated content and hashtags in the terminal
+        # # Logging the generated content and hashtags in the terminal
         logging.info(f"Generated blog content: {blog_content.strip()}")
         logging.info(f"Suggested hashtags: {hashtags_suggestions if hashtags_suggestions else 'No hashtags found'}")
 
@@ -266,7 +266,6 @@ async def generate_post(request: PostRequest):
         raise HTTPException(status_code=500, detail="Error generating post")
 
 
-    
 if __name__ == '__main__':
     import uvicorn
     uvicorn.run(app, host="localhost", port=8000)
