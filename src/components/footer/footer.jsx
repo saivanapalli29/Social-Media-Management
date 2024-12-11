@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import Image from "next/image";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -50,18 +51,18 @@ const Footer = () => {
                 </Link>
               </li>
               <li className="mb-2">
-                <Link href="/privacy" className="hover:text-sky-600">
+                <Link href="/privacy-policy" className="hover:text-sky-600">
                   Privacy Policy
                 </Link>
               </li>
               <li className="mb-2">
-                <Link href="/terms" className="hover:text-sky-600">
+                <Link href="/terms-of-service" className="hover:text-sky-600">
                   Terms of Service
                 </Link>
               </li>
             </ul>
           </div>
-
+          {/* font awsesome icons */}
           <div className="w-full md:w-[15%] mb-8 md:mb-0 text-white" style={{fontSize:"14px"}}>
             <h5 className="font-bold text-lg mb-4">Follow Us</h5>
             <ul className="flex space-x-4">

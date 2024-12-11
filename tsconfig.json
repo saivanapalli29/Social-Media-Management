@@ -7,7 +7,7 @@
     ],
     "allowJs": true,
     "skipLibCheck": true,
-    "strict": false,
+    "strict": true,
     "noEmit": true,
     "incremental": true,
     "module": "esnext",
@@ -20,14 +20,20 @@
       {
         "name": "next"
       }
-    ]
+    ],
+    "strictNullChecks": true,
+    "target": "ES2017"
   },
   "include": [
     "next-env.d.ts",
     ".next/types/**/*.ts",
     "**/*.ts",
-    "**/*.tsx"
-, "src/app/auth/authForms/AuthTwoSteps.jsx", "src/components/dashboard/dash-header/QuickLinks.jsx", "src/components/dashboard/dash-header/AppLinks.jsx", "src/components/dashboard/dash-header/Notification.jsx"  ],
+    "**/*.tsx",
+    "src/app/auth/authForms/AuthTwoSteps.jsx",
+    "src/components/dashboard/dash-header/QuickLinks.jsx",
+    "src/components/dashboard/dash-header/AppLinks.jsx",
+    "src/components/dashboard/dash-header/Notification.jsx"
+  ],
   "exclude": [
     "node_modules"
   ]
